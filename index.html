@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anime Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --black: #0a0a0a;
+    --off-black: #111111;
+    --border: #222222;
+    --muted: #444444;
+    --dim: #777777;
+    --white: #f0f0f0;
+    --pure: #ffffff;
+    --accent: #c8ff00;
+    --danger: #ff4444;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--black); color: var(--white); font-family: var(--font-body); font-weight: 300; min-height: 100vh; }
+
+  /* HEADER */
+  header { border-bottom: 0.5px solid var(--border); padding: 1.5rem 2.5rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: rgba(10,10,10,0.95); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 10; }
+  .logo { font-family: var(--font-display); font-size: 1.5rem; letter-spacing: 0.15em; color: var(--pure); }
+  .logo span { color: var(--accent); }
+  .header-stats { display: flex; gap: 2rem; }
+  .stat { text-align: right; }
+  .stat-num { font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 0.1em; color: var(--pure); line-height: 1; }
+  .stat-label { font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); margin-top: 2px; }
+
+  /* MAIN LAYOUT */
+  .container { max-width: 1100px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+  /* ADD FORM */
+  .add-section { border: 0.5px solid var(--border); background: var(--off-black); border-radius: 4px; padding: 1.5rem; margin-bottom: 2.5rem; }
+  .add-title { font-family: var(--font-display); font-size: 1.1rem; letter-spacing: 0.15em; color: var(--pure); margin-bottom: 1.25rem; }
+  .form-row { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+  .form-label { font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
+  .form-input { background: var(--black); border: 0.5px solid var(--border); padding: 0.7rem 1rem; color: var(--white); font-family: var(--font-body); font-size: 0.85rem; font-weight: 300; outline: none; border-radius: 2px; transition: border-color 0.2s; }
+  .form-input:focus { border-color: var(--muted); }
+  .form-input::placeholder { color: var(--muted); }
+  .notes-input { resize: none; height: 70px; }
+  .star-row { display: flex; gap: 0.4rem; margin-top: 0.2rem; }
+  .star { font-size: 1.4rem; cursor: pointer; color: var(--muted); transition: color 0.15s; line-height: 1; -webkit-user-select: none; user-select: none; }
+  .star.active { color: var(--accent); }
+  .form-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
+  .btn-add { background: var(--pure); color: var(--black); border: none; padding: 0.75rem 2rem; font-family: var(--font-body); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; transition: background 0.2s; border-radius: 2px; }
+  .btn-add:hover { background: var(--accent); }
+
+  /* CONTROLS */
+  .controls { display: flex; gap: 1rem; margin-bottom: 1.5rem; align-items: center; }
+  .search-wrap { flex: 1; position: relative; }
+  .search-icon { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 0.85rem; pointer-events: none; }
+  .search-input { width: 100%; background: var(--off-black); border: 0.5px solid var(--border); padding: 0.7rem 1rem 0.7rem 2.5rem; color: var(--white); font-family: var(--font-body); font-size: 0.85rem; font-weight: 300; outline: none; border-radius: 2px; transition: border-color 0.2s; }
+  .search-input:focus { border-color: var(--muted); }
+  .search-input::placeholder { color: var(--muted); }
+  .filter-select { background: var(--off-black); border: 0.5px solid var(--border); padding: 0.7rem 1rem; color: var(--white); font-family: var(--font-body); font-size: 0.8rem; outline: none; border-radius: 2px; cursor: pointer; }
+  .sort-select { background: var(--off-black); border: 0.5px solid var(--border); padding: 0.7rem 1rem; color: var(--white); font-family: var(--font-body); font-size: 0.8rem; outline: none; border-radius: 2px; cursor: pointer; }
+  .results-count { font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+
+  /* GRID */
+  .anime-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1px; background: var(--border); }
+
+  /* CARD */
+  .anime-card { background: var(--black); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; transition: background 0.2s; position: relative; }
+  .anime-card:hover { background: var(--off-black); }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+  .card-title { font-size: 0.95rem; font-weight: 500; color: var(--pure); line-height: 1.3; flex: 1; }
+  .card-delete { background: none; border: none; color: var(--muted); font-size: 0.75rem; cursor: pointer; padding: 2px 4px; transition: color 0.2s; flex-shrink: 0; line-height: 1; }
+  .card-delete:hover { color: var(--danger); }
+  .card-stars { display: flex; gap: 3px; }
+  .card-star { font-size: 0.85rem; color: var(--muted); }
+  .card-star.lit { color: var(--accent); }
+  .card-notes { font-size: 0.78rem; color: var(--dim); line-height: 1.6; border-top: 0.5px solid var(--border); padding-top: 0.75rem; }
+  .card-date { font-size: 0.6rem; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
+  .no-notes { font-style: italic; color: var(--muted); font-size: 0.75rem; }
+
+  /* EMPTY STATE */
+  .empty { grid-column: 1/-1; padding: 5rem 2rem; text-align: center; }
+  .empty-title { font-family: var(--font-display); font-size: 2.5rem; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 0.75rem; }
+  .empty-sub { font-size: 0.8rem; color: var(--dim); letter-spacing: 0.05em; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--accent); color: var(--black); padding: 0.75rem 1.5rem; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 2px; opacity: 0; transform: translateY(10px); transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 999; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    header { padding: 1rem 1.25rem; }
+    .container { padding: 1.5rem 1rem; }
+    .form-row { grid-template-columns: 1fr; }
+    .controls { flex-wrap: wrap; }
+    .header-stats { gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ANIME<span>.</span>LOG</div>
+  <div class="header-stats">
+    <div class="stat">
+      <div class="stat-num" id="total-count">0</div>
+      <div class="stat-label">Watched</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="avg-rating">—</div>
+      <div class="stat-label">Avg Rating</div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ADD FORM -->
+  <div class="add-section">
+    <p class="add-title">LOG ANIME</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="anime-title">Title</label>
+        <input class="form-input" type="text" id="anime-title" placeholder="e.g. Jujutsu Kaisen" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rating</label>
+        <div class="star-row" id="star-input">
+          <span class="star" data-val="1">★</span>
+          <span class="star" data-val="2">★</span>
+          <span class="star" data-val="3">★</span>
+          <span class="star" data-val="4">★</span>
+          <span class="star" data-val="5">★</span>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="anime-notes">Notes</label>
+      <textarea class="form-input notes-input" id="anime-notes" placeholder="What did you think? Favorite arc, characters, anything..."></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn-add" onclick="addAnime()">Add to Log</button>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" type="text" id="search-input" placeholder="Search your list..." oninput="renderList()" />
+    </div>
+    <select class="filter-select" id="filter-rating" onchange="renderList()" title="Filter by rating">
+      <option value="all">All ratings</option>
+      <option value="5">★★★★★ only</option>
+      <option value="4">★★★★ & up</option>
+      <option value="3">★★★ & up</option>
+    </select>
+    <select class="sort-select" id="sort-by" onchange="renderList()" title="Sort by">
+      <option value="newest">Newest first</option>
+      <option value="oldest">Oldest first</option>
+      <option value="rating-high">Highest rated</option>
+      <option value="rating-low">Lowest rated</option>
+      <option value="title">A–Z</option>
+    </select>
+    <span class="results-count" id="results-count"></span>
+  </div>
+
+  <!-- GRID -->
+  <div class="anime-grid" id="anime-grid"></div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  let animeList = JSON.parse(localStorage.getItem('animeLog') || '[]');
+  let selectedRating = 0;
+
+  // Star input
+  const stars = document.querySelectorAll('#star-input .star');
+  stars.forEach(star => {
+    star.addEventListener('click', () => {
+      selectedRating = parseInt(star.dataset.val);
+      updateStarInput();
+    });
+    star.addEventListener('mouseenter', () => {
+      const val = parseInt(star.dataset.val);
+      stars.forEach(s => s.classList.toggle('active', parseInt(s.dataset.val) <= val));
+    });
+  });
+  document.getElementById('star-input').addEventListener('mouseleave', updateStarInput);
+
+  function updateStarInput() {
+    stars.forEach(s => s.classList.toggle('active', parseInt(s.dataset.val) <= selectedRating));
+  }
+
+  function addAnime() {
+    const title = document.getElementById('anime-title').value.trim();
+    if (!title) { showToast('Add a title first'); return; }
+    if (selectedRating === 0) { showToast('Rate it first'); return; }
+
+    const entry = {
+      id: Date.now(),
+      title,
+      rating: selectedRating,
+      notes: document.getElementById('anime-notes').value.trim(),
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    };
+
+    animeList.unshift(entry);
+    save();
+
+    document.getElementById('anime-title').value = '';
+    document.getElementById('anime-notes').value = '';
+    selectedRating = 0;
+    updateStarInput();
+
+    showToast('Added to your log');
+    renderList();
+  }
+
+  function deleteAnime(id) {
+    animeList = animeList.filter(a => a.id !== id);
+    save();
+    renderList();
+    showToast('Removed');
+  }
+
+  function save() {
+    localStorage.setItem('animeLog', JSON.stringify(animeList));
+    updateStats();
+  }
+
+  function updateStats() {
+    document.getElementById('total-count').textContent = animeList.length;
+    if (animeList.length === 0) {
+      document.getElementById('avg-rating').textContent = '—';
+    } else {
+      const avg = animeList.reduce((sum, a) => sum + a.rating, 0) / animeList.length;
+      document.getElementById('avg-rating').textContent = avg.toFixed(1);
+    }
+  }
+
+  function renderList() {
+    const query = document.getElementById('search-input').value.toLowerCase();
+    const filterRating = document.getElementById('filter-rating').value;
+    const sortBy = document.getElementById('sort-by').value;
+
+    let filtered = animeList.filter(a => {
+      const matchSearch = a.title.toLowerCase().includes(query) || a.notes.toLowerCase().includes(query);
+      const matchRating = filterRating === 'all' || a.rating >= parseInt(filterRating);
+      return matchSearch && matchRating;
+    });
+
+    filtered.sort((a, b) => {
+      if (sortBy === 'newest') return b.id - a.id;
+      if (sortBy === 'oldest') return a.id - b.id;
+      if (sortBy === 'rating-high') return b.rating - a.rating;
+      if (sortBy === 'rating-low') return a.rating - b.rating;
+      if (sortBy === 'title') return a.title.localeCompare(b.title);
+      return 0;
+    });
+
+    const grid = document.getElementById('anime-grid');
+    const count = document.getElementById('results-count');
+    count.textContent = filtered.length + ' of ' + animeList.length;
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="empty">
+        <div class="empty-title">${animeList.length === 0 ? 'YOUR LOG IS EMPTY' : 'NO RESULTS'}</div>
+        <div class="empty-sub">${animeList.length === 0 ? 'Add your first anime above to get started.' : 'Try a different search or filter.'}</div>
+      </div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(a => `
+      <div class="anime-card">
+        <div class="card-top">
+          <div class="card-title">${escHtml(a.title)}</div>
+          <button type="button" class="card-delete" onclick="deleteAnime(${a.id})" title="Remove">✕</button>
+        </div>
+        <div class="card-stars">
+          ${[1,2,3,4,5].map(i => `<span class="card-star ${i <= a.rating ? 'lit' : ''}">★</span>`).join('')}
+        </div>
+        ${a.notes ? `<div class="card-notes">${escHtml(a.notes)}</div>` : `<div class="card-notes no-notes">No notes added.</div>`}
+        <div class="card-date">${a.date}</div>
+      </div>
+    `).join('');
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // Enter key to submit
+  document.getElementById('anime-title').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addAnime();
+  });
+
+  updateStats();
+  renderList();
+</script>
+</body>
+</html>
